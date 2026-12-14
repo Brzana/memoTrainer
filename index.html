@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BLD Memo Trainer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="js/main.js"></script>
+  <script src="js/loadCheck.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>BLD Memo Trainer</h1>
+    <span class="subtitle">3×3 letter scheme drill</span>
+  </header>
+  <div id="scheme-warning" hidden></div>
+
+  <main>
+    <!-- Left: the cube and the question bar -->
+    <section id="play">
+      <div id="stage">
+        <div id="hud"></div>
+        <div id="hint">drag to rotate</div>
+        <div id="stage-message">Loading 3D view…</div>
+      </div>
+
+      <div id="question-bar">
+        <div>
+          <div id="prompt">Ready</div>
+          <div id="prompt-detail"></div>
+        </div>
+        <div id="answer-box" hidden>_</div>
+        <div id="feedback">
+          <div id="feedback-title"></div>
+          <div id="feedback-detail"></div>
+        </div>
+        <div id="buttons">
+          <button id="start-button" class="primary">Start session</button>
+          <button id="next-button" disabled>Next ⏎</button>
+          <button id="end-button" disabled>End session</button>
+        </div>
+        <div id="letter-pad" hidden></div>
+      </div>
+    </section>
+
+    <!-- Right: settings and statistics -->
+    <aside id="side-panel">
+      <div class="card">
+        <h2>Practice</h2>
+        <label class="row">
+          <span>Question type</span>
+          <select data-setting="questionType" data-locked-during-session>
+            <option value="sticker-to-letter">Sticker → letter</option>
+            <option value="letter-to-sticker">Letter → sticker</option>
+          </select>
+        </label>
+        <label class="row">
+          <span>Pieces</span>
+          <select data-setting="pieceFilter" data-locked-during-session>
+            <option value="all">All</option>
+            <option value="corner">Corners only</option>
+            <option value="edge">Edges only</option>
+          </select>
+        </label>
+        <label class="row">
+          <span>Session length</span>
+          <select data-setting="sessionLength" data-number data-locked-during-session>
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="0">Unlimited</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" data-setting="submitOnSingleLetter"> Submit on single letter</label>
+        <label class="check"><input type="checkbox" data-setting="waitAfterWrong"> After a wrong answer, wait for Space/Enter</label>
+        <label class="check"><input type="checkbox" data-setting="focusWeak"> Ask weak stickers more often</label>
+        <label class="check"><input type="checkbox" data-setting="showLetterPad"> Show on-screen letter pad</label>
+        <div id="lock-note" class="note" hidden>Type, pieces, length and buffers are locked during a session.</div>
+      </div>
+
+      <div class="card">
+        <h2>Buffers (never asked)</h2>
+        <label class="row"><span>Corner buffer</span><select id="corner-buffer" data-locked-during-session></select></label>
+        <label class="row"><span>Edge buffer</span><select id="edge-buffer" data-locked-during-session></select></label>
+        <div id="pool-info" class="note"></div>
+      </div>
+
+      <div class="card">
+        <h2>This session</h2>
+        <div class="kpis">
+          <div class="kpi"><b id="session-answered">0</b><small>questions</small></div>
+          <div class="kpi"><b id="session-accuracy">–</b><small>accuracy</small></div>
+          <div class="kpi"><b id="session-time">–</b><small>avg time</small></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Weakest stickers</h2>
+        <label class="row">
+          <span>Sort by</span>
+          <select data-setting="weakestSortBy">
+            <option value="accuracy">Lowest accuracy</option>
+            <option value="time">Slowest average</option>
+          </select>
+        </label>
+        <div id="weakest-table"></div>
+      </div>
+
+      <div class="card">
+        <h2>Session history</h2>
+        <div id="history"></div>
+        <div class="row footer-row">
+          <span id="totals" class="note"></span>
+          <button id="reset-button" class="danger">Reset stats</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

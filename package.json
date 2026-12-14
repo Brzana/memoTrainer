@@ -1,0 +1,10 @@
+{
+  "name": "memo-trainer",
+  "private": true,
+  "description": "Blindfolded-cubing memo trainer for the 3x3x3 cube. No build step, no dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "test": "node --test tests/*.test.js"
+  }
+}
