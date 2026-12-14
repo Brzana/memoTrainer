@@ -8,6 +8,7 @@ import { COLORS, VISIBILITY_MIN_COS } from '../config.js';
 import { FACE_NORMALS } from '../stickers.js';
 import { roundedSquare, roundedFrame } from './shapes.js';
 import { attachDragRotate } from './dragRotate.js';
+import { labelTexture } from './labelTextures.js';
 
 const BACKGROUND = 0x0c0e13;
 const BODY_COLOR = 0x0b0b0d;
@@ -15,6 +16,8 @@ const CUBIE_SIZE = 0.97;
 const STICKER_SIZE = 0.84;
 const STICKER_LIFT = 0.488;   // distance from cubie centre to sticker plane
 const RING_LIFT = 0.008;      // rings float just above the sticker
+const LABEL_LIFT = 0.004;     // letters sit between the sticker and the rings
+const LABEL_SIZE = 0.74;
 const DIMMED_BRIGHTNESS = 0.16;
 const FIT_RADIUS = 2.75;      // bounding sphere of the cube plus highlight rings
 const DRAG_SPEED = 3.2;       // radians per stage-size of drag
@@ -22,6 +25,13 @@ const DRAG_SPEED = 3.2;       // radians per stage-size of drag
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
+
+/**
+ * Which way is "up" for letters on each face, so they read the way the face
+ * is drawn on a flat cube net: side faces upright, U with F at the bottom,
+ * D with F at the top.
+ */
+const LABEL_UP = { U: [0, 0, -1], D: [0, 0, 1], F: [0, 1, 0], B: [0, 1, 0], R: [0, 1, 0], L: [0, 1, 0] };
 
 export function isWebGLAvailable() {
   try {
@@ -35,12 +45,18 @@ export function isWebGLAvailable() {
 export class CubeView {
   /** Called with the tapped sticker id, or null when the tap missed the stickers. */
   onTap = null;
+  /** Called when the mouse moves onto another sticker (id) or off the stickers (null). */
+  onHover = null;
 
   /** @type {Map<string, {def, mesh, material, baseColor, normal}>} */
   #stickers = new Map();
   #pickables = [];       // sticker meshes + cubie bodies (bodies stop picks through gaps)
   #rings = [];
   #pulsingId = null;
+  #hoveredId = null;
+  #labels = new Map();   // sticker id -> label mesh (created on first use)
+  #markers = new Map();  // sticker id -> marker frame (created on first use)
+  #frameGeometry = new THREE.ShapeGeometry(roundedFrame(1.0, 0.17, 0.76, 0.1), 6);
 
   /**
    * @param {HTMLElement} container  element the canvas fills
@@ -69,6 +85,7 @@ export class CubeView {
     attachDragRotate(this.renderer.domElement, {
       onDrag: (dx, dy) => this.#rotateByDrag(dx, dy),
       onTap: (x, y) => this.onTap?.(this.stickerIdAt(x, y)),
+      onHover: (x, y) => this.#updateHover(x === null ? null : this.stickerIdAt(x, y)),
     });
 
     new ResizeObserver(() => this.#fitToContainer()).observe(container);
@@ -92,6 +109,14 @@ export class CubeView {
     const pitch = new THREE.Quaternion().setFromAxisAngle(X_AXIS, degrees(22 + Math.random() * 16) * (Math.random() < 0.8 ? 1 : -1));
 
     this.cube.quaternion.copy(pitch).multiply(yaw).multiply(spin).multiply(turnFaceUp);
+    this.cube.updateMatrixWorld(true);
+  }
+
+  /** The textbook view: U on top, F in front, R to the right, all three upright. */
+  setStandardOrientation() {
+    const yaw = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, degrees(-35));
+    const pitch = new THREE.Quaternion().setFromAxisAngle(X_AXIS, degrees(25));
+    this.cube.quaternion.copy(pitch).multiply(yaw);
     this.cube.updateMatrixWorld(true);
   }
 
@@ -144,9 +169,7 @@ export class CubeView {
    */
   showRing(slot, id, color) {
     const ring = this.#rings[slot];
-    const sticker = this.#stickers.get(id);
-    ring.position.copy(sticker.mesh.position).addScaledVector(sticker.normal, RING_LIFT);
-    ring.quaternion.copy(sticker.mesh.quaternion);
+    this.#placeOnSticker(ring, this.#stickers.get(id), RING_LIFT);
     ring.material.color.setHex(color);
     ring.visible = true;
   }
@@ -154,6 +177,39 @@ export class CubeView {
   clearHighlights() {
     this.setPulsing(null);
     for (const ring of this.#rings) ring.visible = false;
+  }
+
+  /**
+   * Draws text on stickers, e.g. their letters in the scheme editor.
+   * @param {Map<string, {text: string, badge: string|null}>|null} labels
+   *        by sticker id; stickers not in the map (or null for all) show no label
+   */
+  setLabels(labels) {
+    for (const [id, mesh] of this.#labels) {
+      if (!labels?.has(id)) mesh.visible = false;
+    }
+    if (!labels) return;
+    for (const [id, { text, badge }] of labels) {
+      const mesh = this.#labels.get(id) ?? this.#createLabel(id);
+      mesh.material.map = labelTexture(text, badge);
+      mesh.material.needsUpdate = true;
+      mesh.visible = true;
+    }
+  }
+
+  /**
+   * Static coloured frames around stickers, e.g. conflicts in the scheme editor.
+   * @param {Map<string, number>} colors  sticker id -> colour; others get no frame
+   */
+  setMarkers(colors) {
+    for (const [id, frame] of this.#markers) {
+      if (!colors.has(id)) frame.visible = false;
+    }
+    for (const [id, color] of colors) {
+      const frame = this.#markers.get(id) ?? this.#createMarker(id);
+      frame.material.color.setHex(color);
+      frame.visible = true;
+    }
   }
 
   // ---------------------------------------------------------------- picking
@@ -214,13 +270,48 @@ export class CubeView {
   }
 
   #createRing() {
-    const geometry = new THREE.ShapeGeometry(roundedFrame(1.0, 0.17, 0.76, 0.1), 6);
     const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
-    const ring = new THREE.Mesh(geometry, material);
+    const ring = new THREE.Mesh(this.#frameGeometry, material);
     ring.visible = false;
-    ring.renderOrder = 2;
+    ring.renderOrder = 3;
     this.cube.add(ring);
     return ring;
+  }
+
+  #createMarker(id) {
+    const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false });
+    const frame = new THREE.Mesh(this.#frameGeometry, material);
+    this.#placeOnSticker(frame, this.#stickers.get(id), RING_LIFT);
+    frame.renderOrder = 2;   // under the hover/selection rings
+    this.cube.add(frame);
+    this.#markers.set(id, frame);
+    return frame;
+  }
+
+  #createLabel(id) {
+    const sticker = this.#stickers.get(id);
+    const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(LABEL_SIZE, LABEL_SIZE), material);
+    label.position.copy(sticker.mesh.position).addScaledVector(sticker.normal, LABEL_LIFT);
+    // Orient the plane so the text's up matches LABEL_UP for this face.
+    const up = new THREE.Vector3(...LABEL_UP[sticker.def.face]);
+    const right = new THREE.Vector3().crossVectors(up, sticker.normal);
+    label.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, sticker.normal));
+    label.renderOrder = 1;
+    this.cube.add(label);
+    this.#labels.set(id, label);
+    return label;
+  }
+
+  #placeOnSticker(object, sticker, lift) {
+    object.position.copy(sticker.mesh.position).addScaledVector(sticker.normal, lift);
+    object.quaternion.copy(sticker.mesh.quaternion);
+  }
+
+  #updateHover(id) {
+    if (id === this.#hoveredId) return;
+    this.#hoveredId = id;
+    this.onHover?.(id);
   }
 
   // ---------------------------------------------------------------- per frame

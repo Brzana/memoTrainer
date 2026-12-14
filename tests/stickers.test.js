@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { SPEFFZ } from './fixtures/speffz.js';
 import { STICKERS, LETTER_STICKERS, CORNER_POSITIONS, EDGE_POSITIONS, letterOf, describe, schemeLetters } from '../js/stickers.js';
 
 test('a cube has 54 stickers: 24 corner, 24 edge, 6 center', () => {
@@ -30,7 +31,7 @@ test('a sticker lies on a face its piece belongs to', () => {
 
 test('letterOf reads the scheme and rejects invalid values', () => {
   const sticker = STICKERS.find((s) => s.id === 'UFR-corner-U');
-  assert.equal(letterOf(sticker), 'C');                          // Speffz default
+  assert.equal(letterOf(sticker, SPEFFZ), 'C');
   assert.equal(letterOf(sticker, { 'UFR-corner-U': 'q' }), 'Q');  // upper-cased
   assert.equal(letterOf(sticker, { 'UFR-corner-U': 'AB' }), null);
   assert.equal(letterOf(sticker, {}), null);
@@ -41,6 +42,6 @@ test('describe gives a readable name', () => {
   assert.equal(describe(sticker), 'UFR corner, F face (green)');
 });
 
-test('the default scheme uses A–X', () => {
-  assert.equal(schemeLetters().join(''), 'ABCDEFGHIJKLMNOPQRSTUVWX');
+test('Speffz uses A–X', () => {
+  assert.equal(schemeLetters(SPEFFZ).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWX');
 });

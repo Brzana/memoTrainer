@@ -51,7 +51,36 @@
         </div>
         <div id="letter-pad" hidden></div>
       </div>
+
+      <!-- Replaces the question bar while the scheme editor is open -->
+      <div id="editor-bar" hidden>
+        <div class="editor-head">
+          <div>
+            <div id="editor-title">Edit letter scheme</div>
+            <div id="editor-message" class="bar-detail"></div>
+          </div>
+          <input id="editor-input" maxlength="1" autocomplete="off" autocapitalize="characters"
+                 spellcheck="false" enterkeyhint="done" aria-label="Letter for the selected sticker" hidden>
+        </div>
+        <div id="editor-issues"></div>
+        <div class="button-row">
+          <button id="editor-done-button" class="primary">Done</button>
+          <button id="editor-clear-button" hidden>Remove letter</button>
+          <button id="editor-cancel-button" hidden>Cancel</button>
+          <button id="editor-copy-button">Copy as code</button>
+          <button id="editor-reset-button" class="danger">Reset to js/scheme.js</button>
+        </div>
+      </div>
     </section>
+
+    <!-- Fallback for "Copy as code" when the clipboard is blocked -->
+    <dialog id="export-dialog">
+      <p>Copy this and paste it over the <code>SCHEME</code> block in <code>js/scheme.js</code>:</p>
+      <textarea id="export-text" readonly rows="18" spellcheck="false"></textarea>
+      <div class="button-row">
+        <button id="export-close-button" class="primary">Close</button>
+      </div>
+    </dialog>
 
     <!-- Right: settings and statistics -->
     <aside id="side-panel">
@@ -87,6 +116,12 @@
         <label class="check"><input type="checkbox" data-setting="focusWeak"> Ask weak stickers more often</label>
         <label class="check"><input type="checkbox" data-setting="showLetterPad"> Show on-screen letter pad</label>
         <div id="lock-note" class="note" hidden>Type, pieces, length and buffers are locked during a session.</div>
+      </div>
+
+      <div class="card">
+        <h2>Letter scheme</h2>
+        <div id="scheme-status" class="note"></div>
+        <button id="edit-scheme-button" class="full-width">Edit scheme on the cube</button>
       </div>
 
       <div class="card">

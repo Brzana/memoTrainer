@@ -16,6 +16,9 @@ export const HIGHLIGHT = {
   reveal: 0x22e6ff,   // the correct sticker after a wrong tap
   correct: 0x2ecc71,
   wrong: 0xff3b4f,
+  selected: 0x22e6ff,   // scheme editor: the sticker being edited
+  conflict: 0xff3b4f,   // scheme editor: duplicate letter
+  missing: 0xffb020,    // scheme editor: no letter yet
 };
 
 /** How long feedback stays before the next question (Space/Enter skips it). */
@@ -47,4 +50,5 @@ export const STORAGE_KEYS = {
   stats: 'memoTrainer.stats.v2',
   buffers: 'memoTrainer.buffers.v2',
   settings: 'memoTrainer.settings.v2',
+  scheme: 'memoTrainer.scheme.v1',     // scheme edited in the browser (overrides js/scheme.js)
 };

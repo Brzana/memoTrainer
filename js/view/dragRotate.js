@@ -9,8 +9,10 @@ const TAP_TOLERANCE_PX = 6;
  * @param {Object} handlers
  * @param {(dx: number, dy: number) => void} handlers.onDrag   pixels moved since the last event
  * @param {(clientX: number, clientY: number) => void} handlers.onTap
+ * @param {(clientX: number|null, clientY: number|null) => void} [handlers.onHover]
+ *        mouse moving without a button pressed; null when it leaves the element
  */
-export function attachDragRotate(element, { onDrag, onTap }) {
+export function attachDragRotate(element, { onDrag, onTap, onHover }) {
   let drag = null;
 
   element.addEventListener('pointerdown', (e) => {
@@ -19,8 +21,16 @@ export function attachDragRotate(element, { onDrag, onTap }) {
     element.setPointerCapture(e.pointerId);
   });
 
+  element.addEventListener('pointerleave', () => {
+    if (!drag) onHover?.(null, null);
+  });
+
   element.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (!drag) {
+      if (e.pointerType === 'mouse') onHover?.(e.clientX, e.clientY);
+      return;
+    }
+    if (e.pointerId !== drag.pointerId) return;
     const dx = e.clientX - drag.lastX;
     const dy = e.clientY - drag.lastY;
     drag.lastX = e.clientX;

@@ -54,3 +54,21 @@ export function loadSettings() {
 export function saveSettings(settings) {
   write(STORAGE_KEYS.settings, settings);
 }
+
+/** The scheme edited in the browser, or null when js/scheme.js is in use. */
+export function loadSchemeOverride() {
+  const scheme = read(STORAGE_KEYS.scheme);
+  return scheme && typeof scheme === 'object' && !Array.isArray(scheme) ? scheme : null;
+}
+
+export function saveSchemeOverride(scheme) {
+  write(STORAGE_KEYS.scheme, scheme);
+}
+
+export function clearSchemeOverride() {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.scheme);
+  } catch {
+    // storage blocked: nothing was saved anyway
+  }
+}

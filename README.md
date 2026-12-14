@@ -17,10 +17,21 @@ It also works when hosted on GitHub Pages or any other static host.
 
 ## Use your own letter scheme
 
-Edit [`js/scheme.js`](js/scheme.js). Each key is a sticker id `<piece>-<type>-<face>`
+There are two ways to do it.
+
+**In the browser.** Press **Edit scheme on the cube** in the side panel. Every corner and edge
+sticker shows its letter. Hover a sticker to highlight it, click it, and type its new letter.
+Delete or Backspace removes a letter; Esc deselects, or closes the editor when nothing is selected.
+Duplicate letters (within corners, or within edges) get a red frame and badge on the cube.
+Stickers without a letter get an amber one.
+Browser edits are saved in localStorage and override `js/scheme.js` until you press
+**Reset to js/scheme.js**. **Copy as code** puts the scheme on the clipboard so you can paste it
+over the `SCHEME` block in `js/scheme.js` and keep it in the project.
+
+**In the file.** Edit [`js/scheme.js`](js/scheme.js). Each key is a sticker id `<piece>-<type>-<face>`
 (for example `UFR-corner-F` is the F-face sticker of the UFR corner); each value is a letter.
-The default is Speffz. When the page loads, the scheme is checked for missing, unknown and duplicate
-entries, and any problems show in a yellow bar above the cube.
+When the page loads, the scheme is checked for missing, unknown and duplicate entries, and any problems
+show in a yellow bar above the cube.
 
 Colours, timing and the visibility threshold are in [`js/config.js`](js/config.js).
 
@@ -33,20 +44,25 @@ js/
   scheme.js             the letter scheme (the file to edit)
   config.js             colours, timings, defaults, storage keys
   stickers.js           the 54 sticker definitions, ids, letterOf(), describe()
-  validation.js         validateScheme()
+  validation.js         findSchemeIssues() and validateScheme()
+  schemeExport.js       turns a scheme back into js/scheme.js source code
   pool.js               buffer exclusion, piece filter, weighted picking
   stats.js              statistics model: record answers, weakest stickers, history
-  storage.js            localStorage load/save
+  storage.js            localStorage load/save (stats, buffers, settings, edited scheme)
   trainer.js            the question state machine (idle → asking → feedback)
+  schemeEditor.js       the scheme editor: hover, select, set letters, conflicts
   main.js               entry point: wires everything together
   loadCheck.js          shows a message if the modules never start
   view/
-    CubeView.js         three.js scene: cube, orientation, visibility, highlights, picking
-    dragRotate.js       mouse/touch drag and tap handling
+    CubeView.js         three.js scene: cube, orientation, visibility, highlights,
+                        letter labels, markers, picking and hover
+    dragRotate.js       mouse/touch drag, tap and hover handling
     shapes.js           rounded-square shapes for stickers and highlight rings
+    labelTextures.js    canvas textures for letters drawn on stickers
   ui/
     elements.js         every DOM element the app uses, looked up once
     questionPanel.js    prompt, typed letter, feedback, buttons, letter pad
+    editorPanel.js      scheme editor bar and the "Letter scheme" card
     settingsPanel.js    settings and buffer controls
     statsPanel.js       session numbers, weakest stickers, history
     keyboard.js         keyboard shortcuts
@@ -54,9 +70,10 @@ js/
 tests/                  unit tests for the pure modules (Node's built-in test runner)
 ```
 
-How it fits together: `main.js` creates a `CubeView` (drawing only) and a `Trainer` (rules and flow).
-The trainer changes its public state and calls `onChange`; `main.js` then re-renders the panels from that state.
-The modules in the top level of `js/` (except `trainer.js`, `storage.js`, `main.js` and `loadCheck.js`) don't touch the browser or three.js,
+How it fits together: `main.js` creates a `CubeView` (drawing only), a `Trainer` (practice rules and flow)
+and a `SchemeEditor`. Both change their public state and call `onChange`; `main.js` then re-renders the panels
+from that state. The modules in the top level of `js/` (except `trainer.js`, `schemeEditor.js`, `storage.js`,
+`main.js` and `loadCheck.js`) don't touch the browser or three.js,
 so they can be tested in Node.
 
 ## Tests
@@ -65,7 +82,9 @@ so they can be tested in Node.
 node --test tests/*.test.js
 ```
 
-Node 21 or newer is needed (for the glob pattern). The tests cover sticker ids, scheme validation, buffer exclusion and statistics.
+Node 21 or newer is needed (for the glob pattern). The tests cover sticker ids, scheme validation and export, buffer exclusion and statistics.
+They use a fixed Speffz scheme (`tests/fixtures/speffz.js`), so editing `js/scheme.js` doesn't break them;
+`tests/scheme.test.js` checks that your `js/scheme.js` is valid.
 
 ## Keyboard
 
@@ -76,3 +95,6 @@ Node 21 or newer is needed (for the glob pattern). The tests cover sticker ids, 
 | Enter | start session / submit / next |
 | Space | next question |
 | Esc | end session |
+
+In the scheme editor: A–Z sets the selected sticker's letter, Delete/Backspace removes it,
+Esc deselects (or closes the editor).

@@ -163,6 +163,69 @@ main {
 }
 #letter-pad button { padding: 10px 0; font-size: 18px; font-weight: 600; }
 
+/* ---------- scheme editor bar ---------- */
+
+#editor-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.editor-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; }
+#editor-title { font-size: 22px; font-weight: 650; line-height: 1.2; }
+.bar-detail { margin-top: 2px; color: var(--muted); font-size: 14px; }
+.bar-detail.ok { color: var(--ok); }
+.bar-detail.bad { color: var(--bad); }
+.bar-detail.info { color: var(--warn); }
+
+#editor-input {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border: 2px solid #22e6ff;
+  border-radius: 14px;
+  outline: none;
+  background: var(--card);
+  color: var(--text);
+  font: 700 48px/1 system-ui, sans-serif;
+  text-align: center;
+  text-transform: uppercase;
+}
+#editor-input::placeholder { color: #4b5368; }
+
+#editor-issues { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.issue-head { color: var(--muted); font-size: 12.5px; }
+.issue.conflict { color: var(--bad); }
+.issue.missing { color: #e8960c; }
+.issue.ok { color: var(--ok); }
+
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+#export-dialog {
+  width: min(560px, 92vw);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+}
+#export-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+#export-dialog p { margin: 0 0 10px; font-size: 14px; }
+#export-text {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--input);
+  color: var(--text);
+  font: 12.5px/1.4 ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+button.full-width { width: 100%; margin-top: 8px; }
+
 /* ---------- buttons and form controls ---------- */
 
 button {
@@ -294,6 +357,7 @@ td { padding: 5px 4px; border-bottom: 1px solid #1f2431; }
   #side-panel { overflow: visible; border-left: 0; border-top: 1px solid var(--line); }
   #prompt { font-size: 22px; }
   #prompt .big { font-size: 40px; }
-  #answer-box { width: 64px; height: 64px; font-size: 40px; }
+  #answer-box, #editor-input { width: 64px; height: 64px; font-size: 40px; }
+  #editor-title { font-size: 18px; }
   select { max-width: 58%; }
 }

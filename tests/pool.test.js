@@ -1,19 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCHEME } from '../js/scheme.js';
+import { SPEFFZ } from './fixtures/speffz.js';
 import { buildPool, isExcluded, pickWeighted, weaknessWeight } from '../js/pool.js';
 
 const NO_BUFFERS = { corner: 'none', edge: 'none' };
 
 test('with no buffers every corner and edge sticker is in the pool', () => {
-  assert.equal(buildPool('all', NO_BUFFERS, SCHEME).length, 48);
-  assert.equal(buildPool('corner', NO_BUFFERS, SCHEME).length, 24);
-  assert.equal(buildPool('edge', NO_BUFFERS, SCHEME).length, 24);
+  assert.equal(buildPool('all', NO_BUFFERS, SPEFFZ).length, 48);
+  assert.equal(buildPool('corner', NO_BUFFERS, SPEFFZ).length, 24);
+  assert.equal(buildPool('edge', NO_BUFFERS, SPEFFZ).length, 24);
 });
 
 test('a corner buffer removes its 3 stickers and an edge buffer its 2', () => {
   const buffers = { corner: 'UFR', edge: 'UF' };
-  const pool = buildPool('all', buffers, SCHEME);
+  const pool = buildPool('all', buffers, SPEFFZ);
   assert.equal(pool.length, 43);
   assert.ok(pool.every((s) => !isExcluded(s, buffers)));
   assert.ok(!pool.some((s) => s.piece === 'UFR' && s.type === 'corner'));
@@ -21,12 +21,12 @@ test('a corner buffer removes its 3 stickers and an edge buffer its 2', () => {
 });
 
 test('a buffer only affects its own piece type', () => {
-  const pool = buildPool('corner', { corner: 'none', edge: 'UF' }, SCHEME);
+  const pool = buildPool('corner', { corner: 'none', edge: 'UF' }, SPEFFZ);
   assert.equal(pool.length, 24);
 });
 
 test('stickers with an invalid letter are left out', () => {
-  const scheme = { ...SCHEME, 'UBL-corner-U': '' };
+  const scheme = { ...SPEFFZ, 'UBL-corner-U': '' };
   assert.equal(buildPool('corner', NO_BUFFERS, scheme).length, 23);
 });
 

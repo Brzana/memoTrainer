@@ -14,6 +14,7 @@ export const els = {
   stageMessage: byId('stage-message'),
 
   // Question bar
+  questionBar: byId('question-bar'),
   prompt: byId('prompt'),
   promptDetail: byId('prompt-detail'),
   answerBox: byId('answer-box'),
@@ -23,6 +24,25 @@ export const els = {
   nextButton: byId('next-button'),
   endButton: byId('end-button'),
   letterPad: byId('letter-pad'),
+
+  // Scheme editor bar (replaces the question bar while editing)
+  editorBar: byId('editor-bar'),
+  editorTitle: byId('editor-title'),
+  editorMessage: byId('editor-message'),
+  editorInput: byId('editor-input'),
+  editorIssues: byId('editor-issues'),
+  editorDoneButton: byId('editor-done-button'),
+  editorClearButton: byId('editor-clear-button'),
+  editorCancelButton: byId('editor-cancel-button'),
+  editorCopyButton: byId('editor-copy-button'),
+  editorResetButton: byId('editor-reset-button'),
+  exportDialog: byId('export-dialog'),
+  exportText: byId('export-text'),
+  exportCloseButton: byId('export-close-button'),
+
+  // Letter scheme card
+  schemeStatus: byId('scheme-status'),
+  editSchemeButton: byId('edit-scheme-button'),
 
   // Settings
   settingInputs: document.querySelectorAll('[data-setting]'),

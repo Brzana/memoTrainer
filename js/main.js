@@ -1,35 +1,38 @@
 /**
- * Entry point: loads saved data, creates the 3D view and the trainer,
- * and wires the UI panels to them.
+ * Entry point: loads saved data, creates the 3D view, the trainer and the
+ * scheme editor, and wires the UI panels to them.
  */
 import { SCHEME } from './scheme.js';
 import { STICKERS, schemeLetters } from './stickers.js';
 import { validateScheme } from './validation.js';
 import { isExcluded } from './pool.js';
 import { emptyStats } from './stats.js';
-import { loadStats, saveStats, loadBuffers, loadSettings } from './storage.js';
+import { loadStats, saveStats, loadBuffers, loadSettings, loadSchemeOverride } from './storage.js';
 import { CubeView, isWebGLAvailable } from './view/CubeView.js';
 import { Trainer } from './trainer.js';
+import { SchemeEditor } from './schemeEditor.js';
 import { els } from './ui/elements.js';
 import { renderQuestionPanel, flashStage, buildLetterPad } from './ui/questionPanel.js';
 import { renderStatsPanel } from './ui/statsPanel.js';
 import { initSettingsPanel, setSettingsLocked, renderPoolInfo } from './ui/settingsPanel.js';
+import { initEditorPanel, renderEditorPanel, renderSchemeCard } from './ui/editorPanel.js';
 import { attachKeyboard } from './ui/keyboard.js';
 
 window.__memoTrainerLoaded = true;   // read by js/loadCheck.js
 
-/** Shared app data. Panels read it; the trainer and settings panel change it. */
+/** Shared app data. Panels read it; the trainer, editor and settings panel change it. */
+const schemeOverride = loadSchemeOverride();
 const store = {
-  scheme: SCHEME,
+  scheme: schemeOverride ?? { ...SCHEME },
+  schemeIsCustom: !!schemeOverride,   // true when letters were edited in the browser
   stats: loadStats(),
   buffers: loadBuffers(),
   settings: loadSettings(),
 };
 
-showSchemeProblems(validateScheme(SCHEME));
-
 const view = createView();
 const trainer = view && new Trainer({ view, store, onChange: render, onAnswered: flashStage });
+const editor = view && new SchemeEditor({ view, store, onChange: render, onSchemeChange: onSchemeChange });
 
 initSettingsPanel(store, {
   onSettingsChange() {
@@ -43,14 +46,19 @@ initSettingsPanel(store, {
   },
 });
 
-if (trainer) {
+if (view) {
   dimBuffers();
-  buildLetterPad(schemeLetters(SCHEME), trainer);
-  attachKeyboard(trainer);
-  view.onTap = (id) => trainer.tapSticker(id);
+  initEditorPanel(editor);
+  attachKeyboard({ trainer, editor });
+  view.onTap = (id) => (editor.active ? editor.tap(id) : trainer.tapSticker(id));
+  view.onHover = (id) => editor.hover(id);
   els.startButton.addEventListener('click', () => trainer.start());
   els.nextButton.addEventListener('click', () => trainer.next());
   els.endButton.addEventListener('click', () => trainer.end());
+  els.editSchemeButton.addEventListener('click', () => {
+    trainer.end();   // clears any leftover feedback; no session can be running here
+    editor.open();
+  });
   window.addEventListener('pagehide', () => trainer.end());   // keep a half-finished session in history
 }
 
@@ -62,19 +70,28 @@ els.resetButton.addEventListener('click', () => {
   render();
 });
 
-renderPoolInfo(store);
-render();
+onSchemeChange();
 
 // ---------------------------------------------------------------------------
 
 function render() {
-  if (trainer) {
+  if (view) {
     renderQuestionPanel(trainer, store.settings, store.scheme);
+    renderEditorPanel(editor);
     setSettingsLocked(!!trainer.session);
   } else {
     els.startButton.disabled = true;
   }
+  renderSchemeCard(store, editor, !!trainer?.session);
   renderStatsPanel(store, trainer?.session);
+}
+
+/** Everything that depends on the letters: warning bar, letter pad, pool size. */
+function onSchemeChange() {
+  showSchemeProblems(validateScheme(store.scheme));
+  if (trainer) buildLetterPad(schemeLetters(store.scheme), trainer);
+  renderPoolInfo(store);
+  render();
 }
 
 function dimBuffers() {
@@ -100,9 +117,9 @@ function createView() {
 }
 
 function showSchemeProblems(problems) {
-  if (!problems.length) return;
-  els.schemeWarning.textContent =
-    `⚠ Letter scheme problems (${problems.length}). Affected stickers are left out of practice.\n` +
-    problems.join('\n');
-  els.schemeWarning.hidden = false;
+  els.schemeWarning.hidden = !problems.length;
+  els.schemeWarning.textContent = problems.length
+    ? `⚠ Letter scheme problems (${problems.length}). Stickers without a valid letter are left out of practice. ` +
+      'Fix them with "Edit scheme on the cube".\n' + problems.join('\n')
+    : '';
 }
