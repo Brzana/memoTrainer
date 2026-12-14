@@ -120,11 +120,15 @@ export class CubeView {
     this.cube.updateMatrixWorld(true);
   }
 
-  /** Turns the cube so the given sticker faces the viewer (fallback for tiny pools). */
-  turnToFace(id) {
-    const normal = this.#worldNormal(this.#stickers.get(id));
-    const wanted = new THREE.Vector3(0.35, 0.45, 1).normalize();
-    this.cube.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(normal, wanted));
+  /**
+   * Turns the cube so the piece the sticker belongs to points at the viewer
+   * (fallback for tiny pools). Aiming the piece, not the sticker, keeps all of
+   * the piece's stickers in view: about 55° off-axis for a corner, 45° for an edge.
+   */
+  turnPieceToViewer(id) {
+    const { def } = this.#stickers.get(id);
+    const pieceDirection = new THREE.Vector3(...def.position).normalize().applyQuaternion(this.cube.quaternion);
+    this.cube.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(pieceDirection, Z_AXIS));
     this.cube.updateMatrixWorld(true);
   }
 

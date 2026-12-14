@@ -31,6 +31,13 @@ export const FEEDBACK_DELAY_MS = { correct: 650, wrong: 2600 };
  */
 export const VISIBILITY_MIN_COS = 0.3;
 
+/**
+ * How many stickers of the target's piece must be visible, counting the target.
+ * 2 = the target plus at least one other sticker of the same corner/edge,
+ * so you can tell which piece it is. 1 = only the target itself.
+ */
+export const MIN_VISIBLE_PIECE_STICKERS = 2;
+
 export const DEFAULT_BUFFERS = { corner: 'UFR', edge: 'UF' };
 
 export const DEFAULT_SETTINGS = {

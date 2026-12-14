@@ -74,6 +74,11 @@ export const STICKER_BY_ID = Object.freeze(Object.fromEntries(STICKERS.map((s) =
 /** Corner and edge stickers: the ones that carry a letter. */
 export const LETTER_STICKERS = Object.freeze(STICKERS.filter((s) => s.type !== 'center'));
 
+/** All stickers of the same piece, the given one included (3 for a corner, 2 for an edge). */
+export function pieceStickers(sticker) {
+  return LETTER_STICKERS.filter((s) => s.piece === sticker.piece && s.type === sticker.type);
+}
+
 /** The sticker's letter (upper case), or null if the scheme has no valid letter for it. */
 export function letterOf(sticker, scheme = SCHEME) {
   const value = scheme[sticker.id];

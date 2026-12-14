@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPEFFZ } from './fixtures/speffz.js';
-import { STICKERS, LETTER_STICKERS, CORNER_POSITIONS, EDGE_POSITIONS, letterOf, describe, schemeLetters } from '../js/stickers.js';
+import { STICKERS, LETTER_STICKERS, CORNER_POSITIONS, EDGE_POSITIONS, letterOf, describe, schemeLetters, pieceStickers } from '../js/stickers.js';
 
 test('a cube has 54 stickers: 24 corner, 24 edge, 6 center', () => {
   assert.equal(STICKERS.length, 54);
@@ -44,4 +44,11 @@ test('describe gives a readable name', () => {
 
 test('Speffz uses A–X', () => {
   assert.equal(schemeLetters(SPEFFZ).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWX');
+});
+
+test('pieceStickers returns every sticker of the same piece', () => {
+  const byId = (id) => STICKERS.find((s) => s.id === id);
+  const ids = (sticker) => pieceStickers(sticker).map((s) => s.id).sort();
+  assert.deepEqual(ids(byId('UFR-corner-F')), ['UFR-corner-F', 'UFR-corner-R', 'UFR-corner-U']);
+  assert.deepEqual(ids(byId('FR-edge-R')), ['FR-edge-F', 'FR-edge-R']);
 });

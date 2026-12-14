@@ -9,8 +9,8 @@
  * what to highlight, records statistics, and calls onChange() so the UI can
  * re-render from its public fields (phase, session, targetId, typed, feedback).
  */
-import { FEEDBACK_DELAY_MS, HIGHLIGHT } from './config.js';
-import { STICKER_BY_ID, LETTER_STICKERS, letterOf, describe } from './stickers.js';
+import { FEEDBACK_DELAY_MS, HIGHLIGHT, MIN_VISIBLE_PIECE_STICKERS } from './config.js';
+import { STICKER_BY_ID, LETTER_STICKERS, letterOf, describe, pieceStickers } from './stickers.js';
 import { buildPool, emptyPoolReason, isExcluded, pickWeighted, weaknessWeight } from './pool.js';
 import { newSession, recordAnswer, archiveSession, isSessionComplete } from './stats.js';
 import { saveStats } from './storage.js';
@@ -173,24 +173,35 @@ export class Trainer {
   }
 
   /**
-   * Randomizes the cube until at least one pool sticker is visible, then picks
-   * one of the visible ones. With a tiny pool this can fail, so as a last resort
-   * the cube is turned to show a random pool sticker.
+   * Randomizes the cube until at least one pool sticker can be asked (see
+   * #canAsk), then picks one of those. With a tiny pool this can fail, so as a
+   * last resort the cube is turned so a random pool sticker's piece faces the viewer.
    */
   #chooseTargetAndOrientation() {
     const pool = this.#pool();
     for (let i = 0; i < MAX_ORIENTATION_TRIES; i++) {
       this.view.randomizeOrientation();
-      const picked = this.#pickVisible(pool);
+      const picked = this.#pickAskable(pool);
       if (picked) return picked.id;
     }
     const fallback = pool[Math.floor(Math.random() * pool.length)];
-    this.view.turnToFace(fallback.id);
+    this.view.turnPieceToViewer(fallback.id);
     return fallback.id;
   }
 
-  #pickVisible(pool) {
-    let candidates = pool.filter((s) => this.view.isVisible(s.id));
+  /**
+   * A sticker can be asked when it is visible and enough other stickers of its
+   * piece are visible too (MIN_VISIBLE_PIECE_STICKERS). A lone sticker with its
+   * neighbours hidden is too hard to place on the cube.
+   */
+  #canAsk(sticker) {
+    if (!this.view.isVisible(sticker.id)) return false;
+    const visible = pieceStickers(sticker).filter((s) => this.view.isVisible(s.id)).length;
+    return visible >= MIN_VISIBLE_PIECE_STICKERS;
+  }
+
+  #pickAskable(pool) {
+    let candidates = pool.filter((s) => this.#canAsk(s));
     if (candidates.length > 1) candidates = candidates.filter((s) => s.id !== this.#lastTargetId);
     const { settings, stats } = this.store;
     const weight = settings.focusWeak ? (s) => weaknessWeight(stats.stickers[s.id]) : () => 1;

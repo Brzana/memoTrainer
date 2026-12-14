@@ -33,7 +33,9 @@ over the `SCHEME` block in `js/scheme.js` and keep it in the project.
 When the page loads, the scheme is checked for missing, unknown and duplicate entries, and any problems
 show in a yellow bar above the cube.
 
-Colours, timing and the visibility threshold are in [`js/config.js`](js/config.js).
+Colours, timing, the visibility threshold and `MIN_VISIBLE_PIECE_STICKERS` (how many stickers of the asked
+piece must be visible: 2 by default, so you always see at least one neighbour of the highlighted sticker)
+are in [`js/config.js`](js/config.js).
 
 ## Project layout
 
