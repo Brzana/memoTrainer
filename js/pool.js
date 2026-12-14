@@ -52,3 +52,16 @@ export function pickWeighted(items, weightOf, random = Math.random) {
   }
   return items[items.length - 1];
 }
+
+/**
+ * A shuffled copy of items (Fisher–Yates). Used for recap mode: the deck is
+ * shuffled once, then questions are popped off it until it is empty.
+ */
+export function shuffled(items, random = Math.random) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}

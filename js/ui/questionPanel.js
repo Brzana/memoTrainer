@@ -34,7 +34,8 @@ export function renderQuestionPanel(trainer, settings, scheme) {
   els.letterPad.hidden = !(settings.showLetterPad && isLetterMode);
 
   els.hud.textContent = session
-    ? `Q ${session.answered + (phase === 'asking' ? 1 : 0)}${session.length ? ' / ' + session.length : ''}` +
+    ? (session.mode === 'recap' ? 'Recap  ·  ' : '') +
+      `Q ${session.answered + (phase === 'asking' ? 1 : 0)}${session.length ? ' / ' + session.length : ''}` +
       `  ·  ${percent(session.correct, session.answered)}`
     : '';
 }

@@ -15,6 +15,17 @@ python -m http.server 8000
 Then open <http://localhost:8000>. Any static server works (`npx serve`, VS Code Live Server, …).
 It also works when hosted on GitHub Pages or any other static host.
 
+## Modes
+
+- **Practice:** each question is a random sticker from the pool, so stickers can repeat.
+  The session lasts for the chosen length, and it can ask weak stickers more often.
+- **Recap:** the pool is shuffled into a deck once. Each question takes the next sticker until
+  the deck is empty, so every sticker comes up exactly once. When it ends, you see which
+  stickers you missed.
+
+**Pieces** (all, corners only or edges only) and the buffers decide which stickers are in the
+pool for both modes.
+
 ## Use your own letter scheme
 
 There are two ways to do it.

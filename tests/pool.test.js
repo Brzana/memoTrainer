@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPEFFZ } from './fixtures/speffz.js';
-import { buildPool, isExcluded, pickWeighted, weaknessWeight } from '../js/pool.js';
+import { buildPool, isExcluded, pickWeighted, weaknessWeight, shuffled } from '../js/pool.js';
 
 const NO_BUFFERS = { corner: 'none', edge: 'none' };
 
@@ -43,4 +43,12 @@ test('pickWeighted respects weights', () => {
   assert.equal(pickWeighted(['a', 'b'], (x) => (x === 'b' ? 1 : 0), () => 0.5), 'b');
   assert.equal(pickWeighted(['a', 'b'], () => 1, () => 0.1), 'a');
   assert.equal(pickWeighted(['a', 'b'], () => 1, () => 0.9), 'b');
+});
+
+test('shuffled returns every item once and leaves the input alone', () => {
+  const items = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const result = shuffled(items);
+  assert.deepEqual([...result].sort(), items);
+  assert.deepEqual(items, ['a', 'b', 'c', 'd', 'e', 'f']);
+  assert.deepEqual(shuffled([]), []);
 });

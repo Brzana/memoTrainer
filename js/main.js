@@ -14,7 +14,7 @@ import { SchemeEditor } from './schemeEditor.js';
 import { els } from './ui/elements.js';
 import { renderQuestionPanel, flashStage, buildLetterPad } from './ui/questionPanel.js';
 import { renderStatsPanel } from './ui/statsPanel.js';
-import { initSettingsPanel, setSettingsLocked, renderPoolInfo } from './ui/settingsPanel.js';
+import { initSettingsPanel, setSettingsLocked, renderPoolInfo, renderModeOptions } from './ui/settingsPanel.js';
 import { initEditorPanel, renderEditorPanel, renderSchemeCard } from './ui/editorPanel.js';
 import { attachKeyboard } from './ui/keyboard.js';
 
@@ -75,6 +75,7 @@ onSchemeChange();
 // ---------------------------------------------------------------------------
 
 function render() {
+  renderModeOptions(store.settings);
   if (view) {
     renderQuestionPanel(trainer, store.settings, store.scheme);
     renderEditorPanel(editor);

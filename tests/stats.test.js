@@ -62,3 +62,22 @@ test('allTimeTotals sums every sticker', () => {
   recordAnswer(stats, session, 'UB-edge-U', false, 1);
   assert.deepEqual(allTimeTotals(stats), { answered: 2, correct: 1 });
 });
+
+test('a recap session lasts exactly one pass through its deck', () => {
+  const stats = emptyStats();
+  const deck = ['UBL-corner-U', 'UB-edge-U', 'DF-edge-D'];
+  const session = newSession({ ...DEFAULT_SETTINGS, mode: 'recap', sessionLength: 10 }, BUFFERS, deck);
+  assert.equal(session.mode, 'recap');
+  assert.equal(session.length, 3);   // the deck size, not sessionLength
+
+  const asked = [];
+  while (!isSessionComplete(session)) {
+    const id = session.deck.pop();
+    asked.push(id);
+    recordAnswer(stats, session, id, id !== 'UB-edge-U', 1);
+  }
+  assert.deepEqual([...asked].sort(), [...deck].sort());
+  assert.equal(session.deck.length, 0);
+  assert.deepEqual(session.missed, ['UB-edge-U']);
+  assert.deepEqual(deck, ['UBL-corner-U', 'UB-edge-U', 'DF-edge-D']);   // caller's deck untouched
+});

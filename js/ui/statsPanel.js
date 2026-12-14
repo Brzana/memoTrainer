@@ -53,11 +53,12 @@ function renderHistory(sessions) {
   }
   const rows = sessions.slice(-HISTORY_ROWS_SHOWN).reverse().map((s) => {
     const accuracy = s.correct / s.answered;
-    const mode = (s.questionType === 'sticker-to-letter' ? 'S→L' : 'L→S') +
+    const mode = (s.mode === 'recap' ? 'R ' : '') +
+      (s.questionType === 'sticker-to-letter' ? 'S→L' : 'L→S') +
       { all: '', corner: ' C', edge: ' E' }[s.pieceFilter];
     const barColor = accuracy >= 0.9 ? 'var(--ok)' : accuracy >= 0.7 ? 'var(--warn)' : 'var(--bad)';
     return `
-      <div class="history-row" title="${s.correct}/${s.answered} correct, buffers ${escapeHtml(s.cornerBuffer)} / ${escapeHtml(s.edgeBuffer)}">
+      <div class="history-row" title="${s.mode === 'recap' ? 'Recap, ' : ''}${s.correct}/${s.answered} correct, buffers ${escapeHtml(s.cornerBuffer)} / ${escapeHtml(s.edgeBuffer)}">
         <span class="muted">${formatShortDate(s.startedAt)}</span>
         <span class="muted">${mode}</span>
         <div class="bar"><i style="width:${Math.round(accuracy * 100)}%;background:${barColor}"></i></div>

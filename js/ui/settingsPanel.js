@@ -57,6 +57,14 @@ export function setSettingsLocked(locked) {
   els.lockNote.hidden = !locked;
 }
 
+/** Recap mode has no session length and no weighting: hide those options. */
+export function renderModeOptions(settings) {
+  const isRecap = settings.mode === 'recap';
+  els.sessionLengthRow.hidden = isRecap;
+  els.focusWeakRow.hidden = isRecap;
+  els.recapNote.hidden = !isRecap;
+}
+
 /** "43 stickers in the pool. Excluded: …", or an error when the pool is empty. */
 export function renderPoolInfo(store) {
   const { settings, buffers, scheme } = store;

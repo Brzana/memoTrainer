@@ -41,6 +41,7 @@ export const MIN_VISIBLE_PIECE_STICKERS = 2;
 export const DEFAULT_BUFFERS = { corner: 'UFR', edge: 'UF' };
 
 export const DEFAULT_SETTINGS = {
+  mode: 'practice',                    // 'practice' (random, can repeat) | 'recap' (every sticker once)
   questionType: 'sticker-to-letter',   // or 'letter-to-sticker'
   pieceFilter: 'all',                  // 'all' | 'corner' | 'edge'
   sessionLength: 20,                   // 0 = unlimited

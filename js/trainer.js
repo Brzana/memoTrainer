@@ -5,13 +5,18 @@
  *     ▲                                      │
  *     └─────────── end() / session complete ─┘
  *
+ * Two modes (settings.mode):
+ *   practice  each question is drawn at random from the pool; stickers can repeat.
+ *   recap     the pool is shuffled into a deck at start; each question pops the
+ *             next sticker until the deck is empty, so every sticker comes up once.
+ *
  * The trainer owns the session and the current question, tells the CubeView
  * what to highlight, records statistics, and calls onChange() so the UI can
  * re-render from its public fields (phase, session, targetId, typed, feedback).
  */
 import { FEEDBACK_DELAY_MS, HIGHLIGHT, MIN_VISIBLE_PIECE_STICKERS } from './config.js';
 import { STICKER_BY_ID, LETTER_STICKERS, letterOf, describe, pieceStickers } from './stickers.js';
-import { buildPool, emptyPoolReason, isExcluded, pickWeighted, weaknessWeight } from './pool.js';
+import { buildPool, emptyPoolReason, isExcluded, pickWeighted, weaknessWeight, shuffled } from './pool.js';
 import { newSession, recordAnswer, archiveSession, isSessionComplete } from './stats.js';
 import { saveStats } from './storage.js';
 
@@ -62,11 +67,13 @@ export class Trainer {
   start() {
     if (this.session) return;
     const { settings, buffers } = this.store;
-    if (!this.#pool().length) {
+    const pool = this.#pool();
+    if (!pool.length) {
       this.#setFeedback('info', 'Nothing to practise', emptyPoolReason(settings.pieceFilter));
       return;
     }
-    this.session = newSession(settings, buffers);
+    const deck = settings.mode === 'recap' ? shuffled(pool.map((s) => s.id)) : [];
+    this.session = newSession(settings, buffers, deck);
     this.#lastTargetId = null;
     this.next();
   }
@@ -86,9 +93,13 @@ export class Trainer {
 
     if (finished?.answered) {
       const { answered, correct, totalMs } = finished;
+      const isRecap = finished.mode === 'recap';
+      const title = isRecap
+        ? (finished.deck.length ? `Recap stopped (${answered}/${finished.length})` : 'Recap complete')
+        : 'Session done';
       this.#setFeedback(correct === answered ? 'ok' : '',
-        `Session done: ${correct}/${answered} (${Math.round(100 * correct / answered)}%)`,
-        `Average time ${(totalMs / answered / 1000).toFixed(2)} s.`);
+        `${title}: ${correct}/${answered} (${Math.round(100 * correct / answered)}%)`,
+        `Average time ${(totalMs / answered / 1000).toFixed(2)} s.` + this.#missedSummary(finished));
     } else {
       this.#setFeedback('', '', '');
     }
@@ -103,7 +114,9 @@ export class Trainer {
     }
 
     this.view.clearHighlights();
-    this.targetId = this.#chooseTargetAndOrientation();
+    this.targetId = this.session.mode === 'recap'
+      ? this.#orientFor(this.session.deck.pop())
+      : this.#chooseTargetAndOrientation();
     this.#lastTargetId = this.targetId;
     this.typed = '';
     this.phase = 'asking';
@@ -187,6 +200,31 @@ export class Trainer {
     const fallback = pool[Math.floor(Math.random() * pool.length)];
     this.view.turnPieceToViewer(fallback.id);
     return fallback.id;
+  }
+
+  /**
+   * Recap mode: the sticker is already chosen, so randomize the cube until it
+   * can be asked, or turn its piece to the viewer as a last resort.
+   */
+  #orientFor(id) {
+    const sticker = STICKER_BY_ID[id];
+    for (let i = 0; i < MAX_ORIENTATION_TRIES; i++) {
+      this.view.randomizeOrientation();
+      if (this.#canAsk(sticker)) return id;
+    }
+    this.view.turnPieceToViewer(id);
+    return id;
+  }
+
+  /** " Missed: A (UBL U), K (…)." for the end-of-session message, or ''. */
+  #missedSummary(session) {
+    const ids = [...new Set(session.missed)];
+    if (!ids.length) return '';
+    const items = ids.map((id) => {
+      const sticker = STICKER_BY_ID[id];
+      return `${letterOf(sticker, this.store.scheme)} (${sticker.piece} ${sticker.face})`;
+    });
+    return ` Missed: ${items.join(', ')}.`;
   }
 
   /**

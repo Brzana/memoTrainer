@@ -87,6 +87,13 @@
       <div class="card">
         <h2>Practice</h2>
         <label class="row">
+          <span>Mode</span>
+          <select data-setting="mode" data-locked-during-session>
+            <option value="practice">Practice (random)</option>
+            <option value="recap">Recap (each sticker once)</option>
+          </select>
+        </label>
+        <label class="row">
           <span>Question type</span>
           <select data-setting="questionType" data-locked-during-session>
             <option value="sticker-to-letter">Sticker → letter</option>
@@ -101,7 +108,7 @@
             <option value="edge">Edges only</option>
           </select>
         </label>
-        <label class="row">
+        <label class="row" id="session-length-row">
           <span>Session length</span>
           <select data-setting="sessionLength" data-number data-locked-during-session>
             <option value="10">10</option>
@@ -113,9 +120,10 @@
         </label>
         <label class="check"><input type="checkbox" data-setting="submitOnSingleLetter"> Submit on single letter</label>
         <label class="check"><input type="checkbox" data-setting="waitAfterWrong"> After a wrong answer, wait for Space/Enter</label>
-        <label class="check"><input type="checkbox" data-setting="focusWeak"> Ask weak stickers more often</label>
+        <label class="check" id="focus-weak-row"><input type="checkbox" data-setting="focusWeak"> Ask weak stickers more often</label>
+        <div id="recap-note" class="note" hidden>Recap goes through every sticker in the pool once, in random order, then ends.</div>
         <label class="check"><input type="checkbox" data-setting="showLetterPad"> Show on-screen letter pad</label>
-        <div id="lock-note" class="note" hidden>Type, pieces, length and buffers are locked during a session.</div>
+        <div id="lock-note" class="note" hidden>Mode, type, pieces, length and buffers are locked during a session.</div>
       </div>
 
       <div class="card">

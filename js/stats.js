@@ -15,12 +15,21 @@ export function emptyStats() {
   return { stickers: {}, sessions: [] };
 }
 
-/** A running session. Its settings are frozen when it starts. */
-export function newSession(settings, buffers) {
+/**
+ * A running session. Its settings are frozen when it starts.
+ * In recap mode, deck holds the sticker ids still to be asked (popped from
+ * the end) and the session length is the size of the deck.
+ * @param {string[]} [deck]  shuffled sticker ids, required for recap mode
+ */
+export function newSession(settings, buffers, deck = []) {
+  const isRecap = settings.mode === 'recap';
   return {
+    mode: isRecap ? 'recap' : 'practice',
+    deck: isRecap ? [...deck] : null,
+    missed: [],                                    // sticker ids answered wrong
     questionType: settings.questionType,
     pieceFilter: settings.pieceFilter,
-    length: Number(settings.sessionLength) || 0,   // 0 = unlimited
+    length: isRecap ? deck.length : Number(settings.sessionLength) || 0,   // 0 = unlimited
     cornerBuffer: buffers.corner,
     edgeBuffer: buffers.edge,
     startedAt: Date.now(),
@@ -44,13 +53,14 @@ export function recordAnswer(stats, session, stickerId, isCorrect, ms) {
   session.answered++;
   session.totalMs += ms;
   if (isCorrect) session.correct++;
+  else session.missed?.push(stickerId);
 }
 
 /** Adds a finished session to the history (only if something was answered). */
 export function archiveSession(stats, session) {
   if (!session.answered) return;
-  const { questionType, pieceFilter, cornerBuffer, edgeBuffer, startedAt, answered, correct, totalMs } = session;
-  stats.sessions.push({ questionType, pieceFilter, cornerBuffer, edgeBuffer, startedAt, answered, correct, totalMs });
+  const { mode, questionType, pieceFilter, cornerBuffer, edgeBuffer, startedAt, answered, correct, totalMs } = session;
+  stats.sessions.push({ mode, questionType, pieceFilter, cornerBuffer, edgeBuffer, startedAt, answered, correct, totalMs });
   if (stats.sessions.length > SESSION_HISTORY_LIMIT) {
     stats.sessions.splice(0, stats.sessions.length - SESSION_HISTORY_LIMIT);
   }
